@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Master - Fintech dalam Kilasan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .option-btn { transition: all 0.2s ease-in-out; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Header Navigasi & Progress -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-gray-900">Ujian Master Fintech</h1>
+            <div id="progress-text" class="text-sm font-medium text-blue-600 hidden">Pertanyaan <span id="current-q-num">1</span> dari 100</div>
+        </div>
+        <div id="progress-bar-container" class="h-1 w-full bg-gray-200 hidden">
+            <div id="progress-bar" class="h-1 bg-blue-600 transition-all duration-300 w-0"></div>
+        </div>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div id="quiz-container" class="max-w-3xl w-full bg-white rounded-xl shadow-lg p-6 md:p-10 fade-in">
+            
+            <!-- Layar Mulai -->
+            <div id="start-screen" class="text-center py-10">
+                <h2 class="text-3xl font-bold mb-4 text-gray-900">Kuis Komprehensif 100 Soal</h2>
+                <p class="text-gray-600 mb-8 max-w-lg mx-auto">Evaluasi pemahaman mendalam Anda untuk Bab 2-11 dari buku "Fintech in a Flash". Setiap pertanyaan memerlukan konfirmasi jawaban sebelum Anda dapat melanjutkan ke pertanyaan berikutnya.</p>
+                <button onclick="startQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-colors text-lg">
+                    Mulai Ujian
+                </button>
+            </div>
+
+            <!-- Layar Pertanyaan -->
+            <div id="question-screen" class="hidden">
+                <div class="mb-8">
+                    <span id="chapter-badge" class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full uppercase font-semibold tracking-wide mb-3">Bab</span>
+                    <h3 id="question-text" class="text-xl md:text-2xl font-semibold text-gray-900 leading-snug"></h3>
+                </div>
+                
+                <div id="options-container" class="space-y-3 mb-8">
+                    <!-- Opsi jawaban diinjeksikan lewat JavaScript -->
+                </div>
+
+                <div class="flex justify-between items-center pt-6 border-t border-gray-100">
+                    <button id="prev-btn" onclick="prevQuestion()" class="text-gray-500 hover:text-gray-800 font-medium px-4 py-2 rounded transition-colors invisible">
+                        &larr; Sebelumnya
+                    </button>
+                    <button id="action-btn" onclick="handleAction()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Periksa Jawaban
+                    </button>
+                </div>
+            </div>
+
+            <!-- Layar Hasil Akhir -->
+            <div id="results-screen" class="hidden text-center py-10">
+                <h2 class="text-3xl font-bold mb-2 text-gray-900">Ujian Selesai</h2>
+                <p class="text-gray-600 mb-8">Anda telah menyelesaikan seluruh 100 pertanyaan.</p>
+                
+                <div class="bg-gray-50 rounded-2xl p-8 mb-8 inline-block shadow-inner border border-gray-100">
+                    <div class="text-6xl font-extrabold text-blue-600 mb-2" id="score-display">0%</div>
+                    <div class="text-gray-500 font-medium"><span id="correct-count">0</span> dari 100 Jawaban Benar</div>
+                </div>
+                
+                <div>
+                    <button onclick="location.reload()" class="text-blue-600 hover:text-blue-800 font-medium underline">
+                        Ulangi Kuis
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Database 100 Soal Kuis Fintech
+        const quizData = [
+            // Bab 2: New Entrants to Banking
+            { q: "Teknologi krusial apa yang bertindak sebagai katalis pendukung pembuatan bank digital khusus ceruk pasar?", o: ["Sistem inti warisan (Legacy core systems)", "Antarmuka Pemrograman Aplikasi (API)", "Buku besar terdesentralisasi", "Mesin ATM fisik"], a: 1, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Model bisnis apa yang diadopsi oleh perusahaan infrastruktur fintech seperti Solaris, Green Dot, dan Marqeta?", o: ["Perbankan layanan lengkap (Full-service)", "Pemberian pinjaman peer-to-peer", "Penyedia infrastruktur yang menawarkan Banking-as-a-Service (BaaS)", "Agregator keuangan terdesentralisasi"], a: 2, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Regulasi Eropa mana yang memfasilitasi langkah bank konvensional menuju model bisnis agregator?", o: ["GDPR", "Basel III", "PSD2", "Dodd-Frank"], a: 2, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Apa karakteristik utama yang mendefinisikan sebuah 'neo-bank'?", o: ["Beroperasi sepenuhnya menggunakan jaringan cabang fisik", "Bank versi mutakhir yang awalnya beroperasi tanpa lisensi perbankan penuh", "Berfokus secara eksklusif pada pinjaman korporat", "Bergantung pada komputer mainframe tradisional"], a: 1, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Neo-bank mana yang berpusat di Brasil dan memiliki basis pengguna lebih dari 83,7 juta individu?", o: ["Monzo", "Chime", "Nubank", "Starling Bank"], a: 2, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Startup fintech mana yang pertama kali mendapatkan piagam bank nasional resmi di Amerika Serikat?", o: ["SoFi", "Varo", "Revolut", "Tinkoff"], a: 1, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Seberapa sering Alipay secara proaktif meremajakan dan memperbarui seluruh arsitektur TI-nya?", o: ["Setiap tahun", "Setiap dua tahun", "Setiap empat tahun", "Setiap sepuluh tahun"], a: 2, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Menurut riset McKinsey, berapa persentase konsumen yang memanfaatkan platform fintech untuk aktivitas finansial harian?", o: ["10 persen", "25 percent", "40 persen", "60 persen"], a: 2, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Neo-bank mana yang menciptakan sistem core banking modern bernama 'Engine' untuk dijual ke bank-bank lain?", o: ["N26", "Starling Bank", "Chime", "Judo Bank"], a: 1, c: "Bab 2: Pendatang Baru Perbankan" },
+            { q: "Apa hambatan utama bagi eksekutif perbankan lama yang tidak tahu cara memulai inisiatif inovasi?", o: ["Manajemen talenta, tata kelola, dan pendanaan", "Pemasaran, penjualan, dan jalur distribusi", "Perangkat keras, perangkat lunak, dan jaringan", "Regulasi, perpajakan, dan proses audit"], a: 0, c: "Bab 2: Pendatang Baru Perbankan" },
+            
+            // Bab 3: Rethinking Payments and Remittances
+            { q: "Berdasarkan data Bank Dunia, berapa nilai minimum dana yang ditransfer melalui remitansi global pada tahun 2022?", o: ["$100 miliar", "$345 miliar", "$540 miliar", "$626 miliar"], a: 3, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Bagaimana cara kerja platform Wise dalam mengubah total proses transfer uang internasional?", o: ["Dengan menggunakan pengiriman uang tunai secara fisik", "Dengan merutekan pembayaran secara lokal untuk menghindari konversi valuta asing berbiaya tinggi", "Dengan mengandalkan jaringan SWIFT secara eksklusif", "Dengan menerbitkan mata uang kripto sendiri"], a: 1, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Apa tujuan utama dari peluncuran program FedNow di Amerika Serikat?", o: ["Menghilangkan penggunaan uang kertas secara menyeluruh", "Menghadirkan layanan pembayaran instan 24/7 di seluruh wilayah AS", "Mengatur bursa pertukaran kripto", "Menghentikan pinjaman peer-to-peer"], a: 1, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Dalam remitansi tradisional, apa penyebab utama penundaan penyelesaian antara agen pengirim dan agen pembayar?", o: ["Proses pemeriksaan latar belakang manual", "Proses rekonsiliasi berkala melalui bank koresponden komersial", "Gangguan koneksi internet", "Volatilitas harga mata uang kripto"], a: 1, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Menurut Gartner, berapa persentase dari seluruh pembayaran ritel yang diproyeksikan akan tertanam (embedded) pada tahun 2030?", o: ["30%", "50%", "Hampir 70%", "90%"], a: 2, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Apa nama sistem pembayaran real-time instan yang diluncurkan oleh Bank Sentral Brasil?", o: ["UPI", "FedNow", "SEPA", "PIX"], a: 3, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Penyedia remitansi internasional terkemuka mana yang diakuisisi PayPal pada tahun 2015 senilai $890 juta?", o: ["Venmo", "Xoom", "Zelle", "Nium"], a: 1, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Konsep apa yang memperluas pembagian data di luar produk perbankan, mencakup data tabungan, investasi, dan dana pensiun?", o: ["Open banking", "Open finance", "Open data", "Decentralized finance"], a: 1, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Platform P2P AS mana yang dapat memproses pembayaran menggunakan email atau nomor ponsel dan terintegrasi langsung dengan mayoritas rekening bank?", o: ["WorldRemit", "WeChat", "Zelle", "M-PESA"], a: 2, c: "Bab 3: Pembayaran & Remitansi" },
+            { q: "Apa salah satu kelemahan utama dari model transaksi FX Peer-to-Peer?", o: ["Sangat bergantung pada jalur jaringan SWIFT", "Nilai tukar terus berfluktuasi hingga pengguna mengunci (lock) nilai tersebut", "Mengharuskan kunjungan fisik ke cabang lokal", "Tidak dapat diselesaikan secara online sama sekali"], a: 1, c: "Bab 3: Pembayaran & Remitansi" },
+
+            // Bab 4: Digital Lending Innovation
+            { q: "Pada tahun berapa pemberi pinjaman di AS mulai menggunakan skor FICO untuk keputusan kredit terstandarisasi?", o: ["1950", "1959", "1970", "1985"], a: 1, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Berapa rata-rata total biaya yang dibebankan platform pinjaman P2P (menggabungkan biaya transaksi dan pemeliharaan)?", o: ["1%", "2%", "5%", "7%"], a: 1, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Siapakah pendiri Lending Club yang mengundurkan diri pada tahun 2016 setelah audit internal menemukan ketidaksesuaian penjualan data pinjaman?", o: ["Max Levchin", "Renaud Laplanche", "Charles Adler", "Taavet Hinrikus"], a: 1, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Marketplace pinjaman P2P raksasa asal Tiongkok mana yang kepemilikannya sebagian besar dikuasai oleh grup keuangan Ping An?", o: ["Ant Group", "WeBank", "Lufax", "Jiedaibao"], a: 2, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Perusahaan Buy Now Pay Later (BNPL) mana, didirikan oleh Max Levchin, yang terkenal dengan kebijakan tanpa denda keterlambatan?", o: ["Affirm", "AvantCredit", "SoFi", "Lendio"], a: 0, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Apa fokus awal pendirian platform SoFi saat pertama kali diluncurkan pada tahun 2011?", o: ["Pendanaan peralatan industri", "Refinancing pinjaman mahasiswa (Student Loans)", "Pembiayaan rumah tinggal (Mortgages)", "Layanan cicilan belanja ritel (BNPL)"], a: 1, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Startup fintech mana yang berspesialisasi dalam menyediakan solusi software pembayaran utang kuliah sebagai bagian dari benefit karyawan?", o: ["Rightfoot", "Goodly", "Zest.ai", "OnDeck"], a: 1, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Bagaimana skema pembayaran kembali pinjaman usaha yang diterapkan oleh Square Capital?", o: ["Cicilan bulanan dengan nilai bunga tetap", "Dipotong langsung berdasarkan persentase penjualan harian merchant", "Pembayaran balon (balloon payment) di akhir tahun", "Dilusi kepemilikan saham perusahaan"], a: 1, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Skema pembiayaan apa yang melibatkan pihak ketiga untuk mengelola piutang dan membayar di muka sebesar 70% hingga 90% dari total tagihan?", o: ["Crowdinvesting", "Merchant cash advance", "Factoring (Anjak Piutang)", "Syndicated lending"], a: 2, c: "Bab 4: Inovasi Pinjaman Digital" },
+            { q: "Berdasarkan laporan tahun 2023, berapa persentase pembeli rumah generasi Z yang memanfaatkan alat digital dalam proses pencarian properti?", o: ["77%", "89%", "96%", "100%"], a: 2, c: "Bab 4: Inovasi Pinjaman Digital" },
+
+            // Bab 5: Commercial Banking Transformation
+            { q: "Berapa persentase total populasi bisnis secara global yang diwakili oleh kategori Usaha Kecil dan Menengah (UKM)?", o: ["50%", "70%", "90%", "99%"], a: 2, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Menurut IFC, berapa nilai kebutuhan pendanaan tahunan yang belum terpenuhi untuk kategori UMKM formal di negara berkembang?", o: ["$1.5 triliun", "$3.2 triliun", "$4.1 triliun", "$5.2 triliun"], a: 3, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Kerangka regulasi perbankan internasional mana yang secara khusus berfokus pada kecukupan modal, stress-testing, dan risiko likuiditas pasar?", o: ["GDPR", "PSD2", "PSD3", "Basel III"], a: 3, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Akun perbankan ritel personal dan UKM menyumbang sekitar berapa persentase dari total keuntungan industri perbankan dunia?", o: ["20%", "35%", "Hampir 50%", "Lebih dari 70%"], a: 2, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Menurut analisis McKinsey, peningkatan harga jual layanan bank sebesar 1% rata-rata meningkatkan laba operasional sebesar?", o: ["1%", "4.5%", "8.7%", "12%"], a: 2, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Neo-bank khusus startup mana yang menyediakan skema pembiayaan berbasis pendapatan serta akun treasury yang diasuransikan FDIC?", o: ["Mercury", "Arc", "Rho", "Starling for Business"], a: 1, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Jenis inovasi pembiayaan operasional apa yang mengintegrasikan skema seperti Akses Gaji Lebih Awal (Earned Wage Access/EWA)?", o: ["Supply-Side Financing", "Sales-Based Finance", "Operations-Focused Finance", "Venture Capital"], a: 2, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Bank tradisional mana yang bermitra dengan platform FreeAgent untuk menawarkan integrasi pembukuan digital langsung bagi UKM?", o: ["Santander", "JP Morgan Chase", "NatWest", "ING"], a: 2, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Platform e-commerce enabler mana yang menyediakan kalkulator pajak otomatis terintegrasi untuk menyederhanakan laporan perpajakan UKM?", o: ["Stripe", "Shopify", "Xero", "Klarna"], a: 1, c: "Bab 5: Transformasi Perbankan Komersial" },
+            { q: "Riset Goldman Sachs memprediksi ada berapa banyak lapangan pekerjaan global yang berisiko tergantikan atau terdegradasi oleh AI?", o: ["50 juta", "100 juta", "300 juta", "500 juta"], a: 2, c: "Bab 5: Transformasi Perbankan Komersial" },
+
+            // Bab 6: Next Generation Commerce
+            { q: "Berapa proyeksi Laju Pertumbuhan Majemuk Tahunan (CAGR) pasar terminal mobile POS global dari tahun 2023 hingga 2030?", o: ["5.5%", "8.2%", "11.1%", "15.3%"], a: 2, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Perusahaan pembayaran mana yang mengakuisisi SOFORT pada tahun 2014 untuk memperkuat pasarnya di Eropa?", o: ["Square", "PayPal", "Klarna", "Stripe"], a: 2, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Penyedia solusi Point of Sale (POS) asal Eropa mana yang diakuisisi PayPal untuk berekspansi ke luar wilayah AS?", o: ["Adyen", "iZettle", "Braintree", "WePay"], a: 1, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Teknologi nirkabel apa yang mengharuskan pengguna menempelkan ponsel sangat dekat dengan terminal untuk melakukan pembayaran?", o: ["Bluetooth", "RFID", "Near Field Communication (NFC)", "GPS"], a: 2, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Perusahaan acquirer asal Belanda mana, didirikan 2006, yang fokus menyatukan omni-channel payment untuk raksasa global seperti Uber?", o: ["Stripe", "Adyen", "Braintree", "Square"], a: 1, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Layanan pembayaran seluler M-PESA berhasil mencapai tingkat penetrasi populasi sebesar berapa di Kenya?", o: ["50.5%", "75.0%", "85.5%", "96.5%"], a: 3, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Sistem keamanan bersertifikasi militer apa yang ditanamkan untuk memproteksi transaksi di Samsung Wallet?", o: ["Secure Element chip", "Samsung Knox", "Multi-factor authentication", "Decentralized ledger"], a: 1, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Layanan keuangan Cash App yang dikembangkan oleh Block (Square) awalnya bernama apa saat pertama kali dirilis tahun 2013?", o: ["Square Cash", "PayPal Here", "Venmo Direct", "Android Pay"], a: 0, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Negara Nordik mana yang menerapkan undang-undang agresif mendukung transaksi nontunai dengan target bebas uang tunai sepenuhnya?", o: ["Norwegia", "Finlandia", "Denmark", "Swedia"], a: 3, c: "Bab 6: Perdagangan Generasi Baru" },
+            { q: "Menurut data Checkout.com, berapa persentase pembeli berusia 18 hingga 35 tahun yang lebih condong membeli barang via media sosial?", o: ["20%", "40%", "60%", "81%"], a: 1, c: "Bab 6: Perdagangan Generasi Baru" },
+
+            // Bab 7: Crowdfunding and Crowdinvesting
+            { q: "Model crowdfunding mana yang memberikan investor hak kepemilikan saham riil dari perusahaan yang didanai?", o: ["Donation-based", "Reward-based", "Equity crowdfunding", "Peer-to-peer lending"], a: 2, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Model pendanaan bersyarat apa yang digunakan Kickstarter, di mana kreator tidak menerima dana jika target minimum tidak tercapai?", o: ["Flexible funding", "All-or-nothing (Semua atau Tidak Sama Sekali)", "Milestone-based", "Equity-based"], a: 1, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Berapa total dana yang sukses dihimpun kampanye jam tangan pintar Pebble Time pada putaran keduanya di Kickstarter?", o: ["$10,266,845", "$12,779,843", "$13,285,226", "$20,338,986"], a: 3, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Apa yang membedakan skema Security Token Offering (STO) dengan skema Initial Coin Offering (ICO)?", o: ["STO sama sekali tidak tunduk pada aturan regulasi pasar modal", "STO merepresentasikan tokenisasi aset dunia nyata dan mematuhi aturan sekuritas keuangan yang ada", "STO hanya menawarkan utility token tanpa nilai aset nyata", "STO hanya dihosting di dompet digital non-kustodian resmi"], a: 1, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Siapa tokoh pendiri platform sindikasi investor malaikat AngelList pada tahun 2010?", o: ["Charles Adler dan Perry Chen", "Naval Ravikant dan Babak Nivi", "Luke Lang dan Darren Westlake", "Vitalik Buterin"], a: 1, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Regulasi sekuritas AS mana yang mempermudah bisnis kecil menggalang dana modal dari masyarakat umum lewat crowdfunding?", o: ["Dodd-Frank Act", "JOBS Act", "ECSP Regulation", "Basel III"], a: 1, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Platform crowdinvesting mana yang fokus menyeleksi startup di bidang kebugaran, teknologi konsumen, serta makanan & minuman?", o: ["EquityNet", "Crowdcube", "Seedrs", "CircleUp"], a: 3, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Berapa dana fantastis yang terkumpul dari penawaran koin perdana (ICO) EOS guna membangun platform smart contract berskala besar?", o: ["$153 juta", "$262 juta", "$1.7 miliar", "$4.2 billion"], a: 3, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Mekanisme penggalangan dana alternatif kripto mana yang dijalankan dan dikurasi langsung di dalam platform bursa aset kripto?", o: ["ICOs", "STOs", "IEOs (Initial Exchange Offerings)", "DAOs"], a: 2, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+            { q: "Per 2023, platform investasi urunan berbasis di Inggris mana yang telah mendistribusikan lebih dari £1 miliar untuk 1.000+ UKM?", o: ["Seedrs", "Crowdcube", "AngelList", "CircleUp"], a: 1, c: "Bab 7: Crowdfunding & Crowdinvesting" },
+
+            // Bab 8: Innovative Wealth Management
+            { q: "Menurut survei global Accenture, berapa persen klien yang masih mempertahankan tingkat kepercayaan tinggi pada penasihat keuangan manusia?", o: ["40%", "65%", "77%", "81%"], a: 2, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Berapa proyeksi nilai valuasi industri robo-advisory global pada tahun 2029 menurut laporan HTF MI Research?", o: ["$7.9 miliar", "$27.2 miliar", "$85.1 miliar", "$129.5 miliar"], a: 3, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Perusahaan broker ritel mana yang memelopori fitur 'Social Trading' untuk menyalin portofolio investor terverifikasi secara otomatis?", o: ["Betterment", "Wealthfront", "eToro", "Riskalyze"], a: 2, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Bagaimana mekanisme utama platform mikro-investasi Acorns dalam menyisihkan dana investasi pengguna?", o: ["Mewajibkan deposit saldo minimal sebesar $5,000", "Membulatkan sisa uang kembalian transaksi harian pengguna untuk diinvestasikan otomatis", "Melakukan transaksi perdagangan frekuensi tinggi harian", "Menerbitkan penawaran pinjaman pribadi berbunga rendah"], a: 1, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Siapakah bankir wanita pendiri Ellevest, robo-advisor yang dikhususkan untuk mempersempit kesenjangan investasi gender?", o: ["Dan Carroll", "Andy Rachleff", "Sallie Krawcheck", "Eric Poirier"], a: 2, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Pada bulan Mei 2023, platform analisis profil risiko investasi Riskalyze melakukan rebrand nama menjadi apa?", o: ["Nitrogen", "Addepar", "Daizy", "AltX"], a: 0, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Denda regulator senilai $100 juta+ yang dijatuhkan pada platform Robinhood dipicu oleh praktik pelanggaran apa?", o: ["Kasus pencucian uang nasabah", "Menjalankan bisnis perbankan tanpa memiliki lisensi resmi", "Strategi gamifikasi berlebihan serta skema Payment for Order Flow (PFOF)", "Kebocoran data rahasia nasabah ke firma pemasaran gelap"], a: 2, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Platform agregasi kekayaan mana yang dipercaya mengelola data aset jumbo senilai $4,5 triliun untuk kantor keluarga (family office)?", o: ["Riskalyze", "Acorns", "Addepar", "Nutmeg"], a: 2, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Bagaimana cara kerja start-up Cake asal Belgia dalam menyajikan gamifikasi dalam manajemen keuangan?", o: ["Membangun simulasi perkotaan virtual interaktif berbasis anggaran", "Mengadakan minigame 'Flappy Saver' berhadiah", "Memanfaatkan AI untuk menyajikan tantangan keuangan dan cashback adaptif otomatis", "Membuka papan peringkat (leaderboard) kompetitif antar universitas"], a: 2, c: "Bab 8: Manajemen Kekayaan" },
+            { q: "Apa fungsi utama fitur otomatisasi 'Tax-loss harvesting' pada robo-advisor?", o: ["Alat kalkulasi laporan wajib pajak tahunan korporasi", "Meminimalkan liabilitas pajak capital gain nasabah dengan menjual aset merugi secara cerdas", "Denda penalti yang ditarik saat nasabah mencairkan dana lebih dini", "Sistem audit terdesentralisasi menggunakan teknologi blockchain"], a: 1, c: "Bab 8: Manajemen Kekayaan" },
+
+            // Bab 9: The Rise of Data Analytics and Artificial Intelligence
+            { q: "Siapa tokoh sejarah yang merilis prinsip akuntansi dasar pada tahun 1663 yang melahirkan fondasi konsep big data?", o: ["Richard Millar Devens", "Herman Hollerith", "John Graunt", "Thomas H. Davenport"], a: 2, c: "Bab 9: Data Analytics & AI" },
+            { q: "Arsitektur pengelolaan data modern mana yang menggeser tata kelola terpusat ke arah struktur desentralisasi berbasis kepemilikan domain?", o: ["Data warehouse", "Data lake", "Data fabric", "Data mesh"], a: 3, c: "Bab 9: Data Analytics & AI" },
+            { q: "Tipe kecerdasan buatan (AI) mana yang sanggup mengingat data jangka pendek dari histori masa lalu untuk dipelajari lebih lanjut?", o: ["Reactive AI", "Limited Memory Machines", "Theory of Mind AI", "Self-aware machines"], a: 1, c: "Ch 9: Data Analytics & AI" },
+            { q: "Berdasarkan laporan analitik McKinsey, AS menguasai sekitar berapa persen pangsa pasar AI global?", o: ["22%", "39%", "Hampir 50%", "Lebih dari 90%"], a: 2, c: "Bab 9: Data Analytics & AI" },
+            { q: "Bank global mana yang dikenal memanfaatkan AI di divisi algoritmik trading-nya guna mengeksekusi posisi pada level harga terbaik?", o: ["JP Morgan Chase", "HSBC", "Barclays", "Royal Bank of Scotland (RBS)"], a: 2, c: "Bab 9: Data Analytics & AI" },
+            { q: "Firma Cloudera menawarkan platform Enterprise Data Hub yang dibangun di atas kerangka open-source populer apa?", o: ["Apache Spark", "Apache Hadoop", "IBM Watson", "Databricks"], a: 1, c: "Bab 9: Data Analytics & AI" },
+            { q: "Dalam tata kelola implementasi teknologi AI, apa yang dimaksud dengan 'Model Risk'?", o: ["Kemungkinan algoritma mereplikasi bias tersembunyi dari data historis masa lalu", "Kemungkinan pencurian data sensitif akibat peretasan sistem pertahanan luar", "Kegagalan prediksi model yang sangat akurat pada data uji lama tetapi gagal beradaptasi pada situasi baru", "Kurangnya transparansi interpretasi hasil keputusan algoritma deep learning"], a: 2, c: "Bab 9: Data Analytics & AI" },
+            { q: "Sistem kecerdasan buatan IBM Watson mendemonstrasikan keunggulan logika debat generatif melalui eksperimen apa?", o: ["Google AlphaStar", "Project Debater", "Alteryx", "Databricks"], a: 1, c: "Bab 9: Data Analytics & AI" },
+            { q: "Platform analisis data tanpa kode (no-code) ramah pengguna mana yang banyak diadopsi institusi finansial untuk data preparation?", o: ["Qualtrics", "Teradata", "Alteryx", "Cloudera"], a: 2, c: "Bab 9: Data Analytics & AI" },
+            { q: "Jabatan eksekutif tingkat C-level mana yang memikul tanggung jawab atas penjaminan kualitas data serta strategi analitik di korporasi?", o: ["Chief Technology Officer (CTO)", "Chief Data and Analytics Officer (CDAO)", "Chief Information Security Officer (CISO)", "Chief Financial Officer (CFO)"], a: 1, c: "Bab 9: Data Analytics & AI" },
+
+            // Bab 10: The Internet of Things
+            { q: "Apa pendorong utama adopsi IoT skala besar yang disiapkan oleh penyedia awan raksasa seperti AWS, Azure, dan Google?", o: ["Penggelaran infrastruktur jaringan nirkabel 5G", "Penyediaan backend siap pakai berbiaya efisien lewat IoT Cloud Platform", "Subsidi massal produksi chip mikrokontroler", "Sistem komputasi terdistribusi tanpa server"], a: 1, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Pada lingkungan perkotaan pintar, apa peranan fundamental dari perangkat sensor IoT dalam lalu lintas?", o: ["Mengirimkan tilang elektronik otomatis ke pelanggar", "Memantau sekaligus mengoptimalkan alur lampu lalu lintas real-time guna menekan kemacetan", "Menggantikan peran pengemudi transportasi publik", "Menghimpun tarif tol otomatis tanpa henti"], a: 1, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Berapa estimasi laju pertumbuhan tahunan majemuk (CAGR) perangkat IoT terhubung secara global hingga tahun 2027?", o: ["11.1%", "13.9%", "24.18%", "Lebih dari 25%"], a: 3, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Bagaimana cara kerja teknologi IoT dalam memangkas premi asuransi properti perumahan secara signifikan?", o: ["Dengan memonitor perilaku berkendara pemilik rumah", "Dengan menanamkan sensor pintar pendeteksi dini kebocoran pipa, asap, atau kebocoran gas", "Dengan meniadakan pemeriksaan klaim oleh surveyor manusia", "Dengan menerbitkan sertifikat token digital bebas klaim"], a: 1, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Metode pendanaan inovatif apa yang melacak pergerakan aset unik seperti tumpukan keju parmesan atau tong anggur sebagai jaminan?", o: ["Merchant cash advances", "Peer-to-peer lending", "Inventory-based lending (Pembiayaan Berbasis Inventaris)", "Syndicated lending"], a: 2, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Negara mana yang mendominasi penetrasi layanan Online-to-Offline (O2O) berkat adopsi masif super-app WeChat dan Alipay?", o: ["Korea Selatan", "Singapura", "Indonesia", "Tiongkok"], a: 3, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Risiko operasional apa yang dibawa oleh transmisi data IoT yang salah pada algoritma perdagangan frekuensi tinggi (HFT)?", o: ["Kecepatan pengiriman order transaksi yang menurun lambat", "Kegagalan pelacakan asal-usul perpindahan kepemilikan aset fisik", "Kegagalan penyaringan noise data yang disalahartikan sebagai indikator tren nyata hingga memicu spekulasi semu", "Meningkatnya ketergantungan pada input data manual"], a: 2, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Teknologi pengaman terdistribusi apa yang ideal dipasangkan dengan IoT untuk menjamin otentisitas data transmisi sensor?", o: ["Komputasi Kuantum", "Augmented Reality", "Blockchain", "Pencetakan 3D"], a: 2, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Pada gedung perkantoran pintar, sensor okupansi ruangan berbasis IoT sanggup menghemat total biaya utilitas energi hingga?", o: ["10%", "20%", "30%", "50%"], a: 2, c: "Bab 10: IoT (Internet of Things)" },
+            { q: "Kategori industri IoT mana yang mencakup fungsionalitas presisi tinggi seperti sistem pelacakan ternak atau sensor tanah pertanian otomatis?", o: ["Resource Management", "Industrial and Agriculture", "Supply Chain and Logistics", "Infrastructure and Connectivity"], a: 1, c: "Bab 10: IoT (Internet of Things)" },
+
+            // Bab 11: Blockchain and Distributed Ledgers
+            { q: "Apa kontras perbedaan utama antara jaringan public ledger dengan private ledger?", o: ["Public ledger membutuhkan perizinan ketat dari bank sentral", "Private ledger membatasi wewenang replikasi salinan data hanya pada partisipan tertentu yang terverifikasi", "Private ledger terbukti kebal dari segala celah serangan siber", "Public ledger tidak memanfaatkan enkripsi kriptografi dalam pembuatan transaksi"], a: 1, c: "Bab 11: Blockchain & DLT" },
+            { q: "Pada sistem blockchain, istilah apa yang merujuk pada komputer-komputer independen yang terhubung di dalam jaringan peer-to-peer?", o: ["Blok", "Hash", "Node", "Buku Besar"], a: 2, c: "Bab 11: Blockchain & DLT" },
+            { q: "Apa sebutan teoretis untuk blok data urutan pertama (paling awal) yang dibangun pada suatu jaringan blockchain?", o: ["The Origin block", "The Consensus block", "The Genesis block", "The Alpha block"], a: 2, c: "Bab 11: Blockchain & DLT" },
+            { q: "Mekanisme matematika apa yang dilekatkan di setiap ujung blok untuk memvalidasi integritas pesan serta merantai ke blok sebelumnya?", o: ["Distributed hash", "Tanda tangan kriptografis (Cryptographic signature)", "Smart contract", "Smart token"], a: 1, c: "Bab 11: Blockchain & DLT" },
+            { q: "Siapa entitas misterius pencipta protokol Bitcoin pertama kali pada tahun 2009?", o: ["Vitalik Buterin", "Charles Adler", "Satoshi Nakamoto", "Max Levchin"], a: 2, c: "Bab 11: Blockchain & DLT" },
+            { q: "Diciptakan pada tahun 2011, apa koin alternatif (altcoin) pertama yang dirancang sebagai DNS terdesentralisasi?", o: ["Ethereum", "Ripple", "Namecoin", "Filecoin"], a: 2, c: "Bab 11: Blockchain & DLT" },
+            { q: "Pada reli pasar besar di Desember 2017, harga Bitcoin menyentuh rekor tertinggi pertamanya di kisaran berapa?", o: ["$6,500", "$19,783.06", "$29,000", "$68,000"], a: 1, c: "Bab 11: Blockchain & DLT" },
+            { q: "Siapa ilmuwan komputer muda yang meluncurkan blockchain Ethereum pada Juli 2015 dengan fitur smart contract?", o: ["Satoshi Nakamoto", "Jack Dorsey", "Vitalik Buterin", "Andy Rachleff"], a: 2, c: "Bab 11: Blockchain & DLT" },
+            { q: "Pada Juni 2016, peretas memanfaatkan celah kode pada Ethereum hingga sukses menguras dana $45 juta dari organisasi apa?", o: ["The Decentralized Autonomous Organization (DAO)", "The Genesis Block Association", "The P2P Node Network Consortium", "The Custodial Wallet API Provider"], a: 0, c: "Bab 11: Blockchain & DLT" },
+            { q: "Mengapa arsitektur basis data terdesentralisasi (DLT) jauh lebih sulit diretas dibandingkan basis data terpusat tradisional?", o: ["Menggunakan penguncian fisik mekanis pada server", "Peretas wajib mengambil alih mayoritas salinan database yang tersebar secara simultan", "Server terputus dari jaringan internet publik", "Sistem tidak mendokumentasikan jejak riwayat transaksi masa lalu"], a: 1, c: "Bab 11: Blockchain & DLT" }
+        ];
+
+        let currentIndex = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+        let validatedStates = new Array(quizData.length).fill(false); // Melacak apakah soal ini sudah diperiksa/validasi
+
+        // Ambil elemen DOM
+        const startScreen = document.getElementById('start-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const chapterBadge = document.getElementById('chapter-badge');
+        const prevBtn = document.getElementById('prev-btn');
+        const actionBtn = document.getElementById('action-btn');
+        const progressContainer = document.getElementById('progress-bar-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const currentQNum = document.getElementById('current-q-num');
+
+        // Fungsi Memulai Kuis
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            questionScreen.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            progressText.classList.remove('hidden');
+            renderQuestion();
+        }
+
+        // Fungsi Render Pertanyaan Berdasarkan Indeks Aktif
+        function renderQuestion() {
+            const data = quizData[currentIndex];
+            const isValidated = validatedStates[currentIndex];
+            const selectedAnswer = userAnswers[currentIndex];
+            
+            chapterBadge.innerText = data.c;
+            questionText.innerText = `${currentIndex + 1}. ${data.q}`;
+            currentQNum.innerText = currentIndex + 1;
+            
+            // Perbarui Progress Bar
+            const percent = ((currentIndex) / quizData.length) * 100;
+            progressBar.style.width = `${percent}%`;
+
+            optionsContainer.innerHTML = '';
+            
+            data.o.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                const letter = String.fromCharCode(65 + index);
+                btn.innerHTML = `<span class="inline-block w-8 font-bold text-gray-400 mr-2">${letter}.</span> ${optText}`;
+                
+                // Konfigurasi Gaya CSS Berdasarkan Status Validasi Jawaban
+                if (!isValidated) {
+                    // SEBELUM VALIDASI (Tombol Masih Aktif)
+                    btn.className = `option-btn w-full text-left p-4 rounded-lg border-2 mb-2 font-medium `;
+                    if (selectedAnswer === index) {
+                        btn.classList.add('border-blue-600', 'bg-blue-50', 'text-blue-800');
+                    } else {
+                        btn.classList.add('border-gray-200', 'text-gray-700', 'hover:border-blue-400', 'hover:bg-blue-50');
+                    }
+                    btn.onclick = () => selectOption(index);
+                } else {
+                    // SETELAH VALIDASI (Tombol Dinonaktifkan & Berwarna Sesuai Kunci Jawaban)
+                    btn.disabled = true;
+                    btn.className = `option-btn w-full text-left p-4 rounded-lg border-2 mb-2 font-medium cursor-not-allowed `;
+                    
+                    if (index === data.a) {
+                        // Opsi Benar (Selalu Hijau)
+                        btn.classList.add('border-green-600', 'bg-green-50', 'text-green-800', 'ring-2', 'ring-green-300');
+                    } else if (selectedAnswer === index && selectedAnswer !== data.a) {
+                        // Opsi yang dipilih salah oleh user (Berwarna Merah)
+                        btn.classList.add('border-red-600', 'bg-red-50', 'text-red-800', 'ring-2', 'ring-red-300');
+                    } else {
+                        // Opsi salah lainnya (Meredup abu-abu)
+                        btn.classList.add('border-gray-200', 'text-gray-400', 'opacity-60');
+                    }
+                }
+                optionsContainer.appendChild(btn);
+            });
+
+            // Visibilitas Tombol Kembali (Sembunyikan di Soal Pertama)
+            prevBtn.className = currentIndex === 0 ? "invisible" : "text-gray-500 hover:text-gray-800 font-medium px-4 py-2 rounded transition-colors";
+            
+            // Konfigurasi Tombol Aksi Utama (Periksa Jawaban vs Lanjut/Selesai)
+            if (!isValidated) {
+                actionBtn.innerText = "Periksa Jawaban";
+                actionBtn.className = "bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+                actionBtn.disabled = selectedAnswer === null;
+                actionBtn.onclick = checkAnswer;
+            } else {
+                if (currentIndex === quizData.length - 1) {
+                    actionBtn.innerText = "Kirim Hasil Akhir";
+                    actionBtn.className = "bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-6 rounded-lg transition-colors";
+                } else {
+                    actionBtn.innerHTML = "Lanjut &rarr;";
+                    actionBtn.className = "bg-gray-900 hover:bg-black text-white font-medium py-2 px-6 rounded-lg transition-colors";
+                }
+                actionBtn.disabled = false;
+                actionBtn.onclick = nextQuestion;
+            }
+            
+            // Efek Transisi Masuk Halus
+            questionScreen.classList.remove('fade-in');
+            void questionScreen.offsetWidth; 
+            questionScreen.classList.add('fade-in');
+        }
+
+        // Fungsi Memilih Opsi Jawaban (Sebelum Klik Periksa)
+        function selectOption(index) {
+            userAnswers[currentIndex] = index;
+            renderQuestion(); 
+        }
+
+        // Fungsi Validasi Jawaban (Mengunci Opsi)
+        function checkAnswer() {
+            validatedStates[currentIndex] = true;
+            renderQuestion();
+        }
+
+        // Fungsi Melompat ke Soal Berikutnya / Kirim Hasil
+        function nextQuestion() {
+            if (currentIndex < quizData.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                calculateResults();
+            }
+        }
+
+        // Fungsi Kembali ke Soal Sebelumnya (Melihat Riwayat Kunci Jawaban)
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        // Fungsi Mengompilasi dan Mengalkulasi Hasil Akhir Ujian
+        function calculateResults() {
+            let correct = 0;
+            userAnswers.forEach((ans, idx) => {
+                if (ans === quizData[idx].a) {
+                    correct++;
+                }
+            });
+
+            questionScreen.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            progressText.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+
+            document.getElementById('correct-count').innerText = correct;
+            const percentage = Math.round((correct / quizData.length) * 100);
+            const scoreDisplay = document.getElementById('score-display');
+            scoreDisplay.innerText = `${percentage}%`;
+            
+            if (percentage >= 80) {
+                scoreDisplay.classList.add('text-green-600');
+                scoreDisplay.classList.remove('text-blue-600');
+            } else if (percentage < 60) {
+                scoreDisplay.classList.add('text-red-500');
+                scoreDisplay.classList.remove('text-blue-600');
+            }
+        }
+    </script>
+</body>
+</html>
